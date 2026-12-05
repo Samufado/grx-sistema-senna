@@ -1,7 +1,7 @@
 # Pipeline de Integração Contínua do GRX Sistema Senna.
 # Roda em todo push e pull_request: instala com lockfile, faz lint,
 # typecheck, testes (Vitest) e build de produção do Next.js.
-# (publicação da imagem Docker entra na branch feat/docker)
+# Em push para main ou tag v*, publica a imagem Docker no GHCR.
 name: CI
 
 on:
@@ -94,3 +94,60 @@ jobs:
           path: grx-sistema-senna-${{ github.sha }}.tar.gz
           retention-days: 14
 
+  docker:
+    name: Imagem Docker (GHCR)
+    runs-on: ubuntu-latest
+    needs: [build]
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUSH_IMAGE: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Metadados da imagem (tags semver, sha, latest)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern=v{{version}}
+            type=semver,pattern=v{{major}}.{{minor}}
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login no GHCR
+        if: env.PUSH_IMAGE == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build (e push em main/tags)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: ${{ env.PUSH_IMAGE != 'true' }}
+          push: ${{ env.PUSH_IMAGE == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
+            APP_COMMIT=${{ github.sha }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test do container (/api/health)
+        run: |
+          IMAGE=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
+          docker run -d --name senna -p 3000:3000 "$IMAGE"
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then echo; echo "healthy"; exit 0; fi
+            sleep 2
+          done
+          docker logs senna
+          exit 1
