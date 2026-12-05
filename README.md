@@ -131,7 +131,8 @@ um Pull Request com o CI verde. Os commits seguem o padrão **Conventional Commi
 | `feat/devsecops` | [#3](https://github.com/Samufado/grx-sistema-senna/pull/3) | npm audit, CodeQL, Dependabot e política de segurança |
 | `feat/card-fee` | [#4](https://github.com/Samufado/grx-sistema-senna/pull/4) | Taxa da maquininha — inclui a **falha controlada** e a correção |
 | `feat/cd-deploy` | [#5](https://github.com/Samufado/grx-sistema-senna/pull/5) | Workflow de deploy staging → produção e rollback |
-| `docs/readme` | __PR_DOCS__ | Esta documentação |
+| `docs/readme` | [#17](https://github.com/Samufado/grx-sistema-senna/pull/17) | Esta documentação e a versão 1.4.0 |
+| `dependabot/*` | [PRs do Dependabot](https://github.com/Samufado/grx-sistema-senna/pulls?q=is%3Apr+author%3Aapp%2Fdependabot) | Atualizações automáticas de dependências (revisadas antes do merge) |
 
 Para contribuir:
 
