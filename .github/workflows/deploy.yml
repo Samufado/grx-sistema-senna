@@ -1,8 +1,9 @@
 # Entrega Contínua: promove a MESMA imagem do GHCR de staging para produção.
-# - Disparo automático: quando o CI de uma tag v* termina com sucesso.
-# - Disparo manual (workflow_dispatch): escolhe a tag -> serve para ROLLBACK
-#   (basta informar a tag anterior, ex.: v1.3.0).
-# Produção usa o environment "production" com aprovação manual (required reviewers).
+# - Automático: quando o CI de uma tag v* termina verde -> deploy em STAGING.
+# - Produção: só por disparo manual (Run workflow, target = production) depois
+#   de validar o staging. É o "portão" de aprovação humana; em repositório
+#   público ou plano Pro, somar "required reviewers" no environment production.
+# - Rollback: Run workflow com a tag anterior (ex.: v1.3.0), sem rebuild.
 name: Deploy
 
 on:
@@ -15,6 +16,11 @@ on:
         description: "Tag da imagem no GHCR (ex.: v1.4.0, sha-abc1234 ou a tag anterior para rollback)"
         required: true
         default: latest
+      target:
+        description: "Até onde promover a imagem"
+        type: choice
+        options: [staging, production]
+        default: staging
 
 permissions:
   contents: read
@@ -83,6 +89,8 @@ jobs:
   production:
     name: Deploy em produção
     needs: [resolve, staging]
+    # Portão manual: produção só roda quando alguém dispara o workflow com target=production.
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production'
     runs-on: ubuntu-latest
     environment:
       name: production
