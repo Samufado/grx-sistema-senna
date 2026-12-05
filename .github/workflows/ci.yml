@@ -61,7 +61,7 @@ jobs:
         run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
       - name: Publicar relatório de testes
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: test-report
           path: reports/junit.xml
@@ -88,7 +88,7 @@ jobs:
           cp -r public dist/app/public
           tar -czf grx-sistema-senna-${{ github.sha }}.tar.gz -C dist app
       - name: Publicar artefato do build
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: grx-sistema-senna-build
           path: grx-sistema-senna-${{ github.sha }}.tar.gz
