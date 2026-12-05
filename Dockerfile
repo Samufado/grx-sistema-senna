@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1.7
 # ---------- 1) Dependências ----------
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json ./
 RUN npm ci
 
 # ---------- 2) Build ----------
-FROM node:24-alpine AS builder
+FROM node:25-alpine AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
@@ -15,7 +15,7 @@ COPY . .
 RUN npm run build
 
 # ---------- 3) Runtime (imagem final enxuta, usuário não-root) ----------
-FROM node:24-alpine AS runner
+FROM node:25-alpine AS runner
 WORKDIR /app
 ARG APP_VERSION=dev
 ARG APP_COMMIT=local
