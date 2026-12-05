@@ -1,0 +1,118 @@
+# Entrega Contínua: promove a MESMA imagem do GHCR de staging para produção.
+# - Disparo automático: quando o CI de uma tag v* termina com sucesso.
+# - Disparo manual (workflow_dispatch): escolhe a tag -> serve para ROLLBACK
+#   (basta informar a tag anterior, ex.: v1.3.0).
+# Produção usa o environment "production" com aprovação manual (required reviewers).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Tag da imagem no GHCR (ex.: v1.4.0, sha-abc1234 ou a tag anterior para rollback)"
+        required: true
+        default: latest
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolver imagem
+    runs-on: ubuntu-latest
+    # Só segue se: manual, ou CI verde de uma tag de versão.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    outputs:
+      image: ${{ steps.img.outputs.image }}
+    steps:
+      - id: img
+        run: |
+          REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.image_tag }}"
+          else
+            TAG="${{ github.event.workflow_run.head_branch }}"
+          fi
+          echo "image=ghcr.io/${REPO}:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Imagem selecionada: ghcr.io/${REPO}:${TAG}" >> "$GITHUB_STEP_SUMMARY"
+
+  staging:
+    name: Deploy em staging
+    needs: resolve
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull da imagem
+        run: docker pull "${{ needs.resolve.outputs.image }}"
+      - name: Subir container de staging
+        env:
+          # Segredos vêm do environment "staging" (GitHub Secrets), nunca do código.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          STAFF_SESSION_SECRET: ${{ secrets.STAFF_SESSION_SECRET }}
+        run: |
+          docker run -d --name senna-staging -p 3000:3000 \
+            -e APP_ENV=staging \
+            -e NEXT_PUBLIC_SUPABASE_URL -e SUPABASE_SERVICE_ROLE_KEY -e STAFF_SESSION_SECRET \
+            "${{ needs.resolve.outputs.image }}"
+      - name: Smoke test /api/health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs senna-staging; exit 1
+
+  production:
+    name: Deploy em produção
+    needs: [resolve, staging]
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull da imagem aprovada em staging
+        run: docker pull "${{ needs.resolve.outputs.image }}"
+      - name: Subir container de produção
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          STAFF_SESSION_SECRET: ${{ secrets.STAFF_SESSION_SECRET }}
+        run: |
+          docker run -d --name senna-prod -p 3000:3000 \
+            -e APP_ENV=production \
+            -e NEXT_PUBLIC_SUPABASE_URL -e SUPABASE_SERVICE_ROLE_KEY -e STAFF_SESSION_SECRET \
+            "${{ needs.resolve.outputs.image }}"
+      - name: Smoke test /api/health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs senna-prod; exit 1
+      - name: Resumo
+        run: |
+          echo "### Produção atualizada" >> "$GITHUB_STEP_SUMMARY"
+          echo "Imagem: \`${{ needs.resolve.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollback: rode este workflow manualmente com a tag anterior." >> "$GITHUB_STEP_SUMMARY"
