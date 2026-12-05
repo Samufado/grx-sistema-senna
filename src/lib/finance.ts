@@ -648,12 +648,11 @@ export function calculateCardFee(amount: number, method: CardPaymentMethod): Car
   if (!Number.isFinite(amount) || amount < 0) {
     throw new RangeError("Valor do atendimento inválido");
   }
-  const grossCents = toCents(amount);
-  const feeCents = Math.round(grossCents * CARD_FEE_RATES[method]);
+  const fee = Math.round(amount * CARD_FEE_RATES[method]);
   return {
-    gross: grossCents / 100,
-    fee: feeCents / 100,
-    net: (grossCents - feeCents) / 100,
+    gross: amount,
+    fee,
+    net: amount - fee,
   };
 }
 
