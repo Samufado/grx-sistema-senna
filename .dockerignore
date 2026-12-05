@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.github
+.vercel
+coverage
+reports
+dist
+*.log
+.env*
+!.env.example
+docs
+*.md
+*.pdf
+*.html
+Dockerfile
+docker-compose*.yml
