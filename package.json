@@ -44,7 +44,7 @@
     "eslint-config-next": "16.4.6",
     "module-alias": "^2.3.4",
     "tailwindcss": "^4",
-    "typescript": "^5",
+    "typescript": "^7",
     "vercel": "^59.20.0",
     "vitest": "^2.1.9"
   }
