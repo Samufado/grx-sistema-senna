@@ -47,9 +47,9 @@ export async function syncPreapprovalById(
   }
   const ref = decodeSubscriptionRef(preapproval.external_reference);
   let planId = ref?.planId ?? null;
-  let customCuts = ref?.customCuts ?? 0;
-  let customBeards = ref?.customBeards ?? 0;
-  let customEyebrows = ref?.customEyebrows ?? 0;
+  const customCuts = ref?.customCuts ?? 0;
+  const customBeards = ref?.customBeards ?? 0;
+  const customEyebrows = ref?.customEyebrows ?? 0;
 
   // Se o link foi criado manualmente no Mercado Pago, external_reference é nulo: resolve pelo título ou valor
   if (!planId) {

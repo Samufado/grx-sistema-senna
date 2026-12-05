@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Gera .next/standalone para a imagem Docker enxuta (ver Dockerfile).
+  output: "standalone",
   allowedDevOrigins: [
     "192.168.0.*",
     "192.168.1.*",
