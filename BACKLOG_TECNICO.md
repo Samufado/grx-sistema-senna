@@ -19,6 +19,11 @@
   - Para clientes já identificados sem barbeiro definido, banner exclusivo exibido para escolha imediata, persistido no banco e localStorage, nunca mais reaparecendo após a seleção.
   - Seção "Barbeiro Favorito" adicionada nas configurações do perfil (`CustomerProfileModal`) permitindo alternar a qualquer momento.
   - Agenda padrão do agendamento (`BookingWizard`) pré-seleciona o barbeiro favorito automaticamente, mantendo o seletor `BarberPicker` livre para visualização e agendamento com qualquer outro profissional ativo.
+## ⚠️ Domínio Qualidade (ESLint) — dívida herdada rebaixada para warning
+- Ao ligar o CI, o ESLint apontou 223 erros no código-base. Foram corrigidos `rules-of-hooks` (bug real no `notification-detail-modal`) e `prefer-const`.
+- Continuam como **warning** em `eslint.config.mjs`, para corrigir aos poucos: `@typescript-eslint/no-explicit-any` (187), `react-hooks/set-state-in-effect` (20), `react-hooks/preserve-manual-memoization` (7), `react-hooks/purity` (3) e `react-hooks/refs` (2).
+- **Ação futura:** zerar cada regra e voltá-la para `error`, uma por PR.
+
 ## ⚠️ Domínio API & Tipagem
 - **Tipagem de OccupancySlot em /api/staff/state:** Adicionar `barberId` explicitamente no tipo de `OccupancySlot` (ou equivalente) em `types.ts`, removendo o cast `(o as { barberId?: string })` em `/api/staff/state`.
 
