@@ -6,7 +6,8 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    # Branches do Dependabot rodam só pelo pull_request (evita run duplicado).
+    branches: ["**", "!dependabot/**"]
     tags: ["v*"]
   pull_request:
     branches: [main]
