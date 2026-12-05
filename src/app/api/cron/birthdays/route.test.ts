@@ -11,6 +11,8 @@ describe('GET /api/cron/birthdays', () => {
   
   beforeEach(() => {
     vi.clearAllMocks();
+    // clearAllMocks não zera o histórico de funções automockadas com mockResolvedValue no Vitest 2.
+    vi.mocked(getBirthdaysToday).mockClear();
     process.env.CRON_SECRET = CRON_SECRET;
   });
 

@@ -18,6 +18,8 @@ vi.mock('next/headers');
 describe('POST /api/public/customer/mutate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // clearAllMocks não zera o histórico de funções automockadas com mockResolvedValue no Vitest 2.
+    vi.mocked(patchClient).mockClear();
     vi.mocked(cookies).mockReturnValue(Promise.resolve({
       get: vi.fn().mockReturnValue({ value: '5511999999999' }),
     }) as any);

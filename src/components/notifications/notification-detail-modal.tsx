@@ -138,6 +138,9 @@ export function NotificationDetailModal({
     }
   }, [isOpen, notification, onMarkAsRead]);
 
+  // Hooks antes de qualquer retorno antecipado (rules-of-hooks).
+  const router = useRouter();
+
   if (!notification) return null;
 
   const styleConfig =
@@ -158,8 +161,6 @@ export function NotificationDetailModal({
       return "";
     }
   }
-
-  const router = useRouter();
 
   function handleAction() {
     onClose();
