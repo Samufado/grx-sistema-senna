@@ -614,3 +614,47 @@ export function computeBarberMonthlyFinance(
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Taxa da maquininha (cartão)                                         */
+/* ------------------------------------------------------------------ */
+
+export type CardPaymentMethod = "pix" | "dinheiro" | "debito" | "credito";
+
+/** Taxas cobradas pela adquirente, por forma de pagamento (fração do valor). */
+export const CARD_FEE_RATES: Readonly<Record<CardPaymentMethod, number>> = {
+  pix: 0,
+  dinheiro: 0,
+  debito: 0.0199,
+  credito: 0.0498,
+};
+
+export interface CardFeeBreakdown {
+  /** Valor cobrado do cliente. */
+  gross: number;
+  /** Taxa retida pela maquininha, arredondada para centavos. */
+  fee: number;
+  /** Valor líquido que entra no caixa da barbearia. */
+  net: number;
+}
+
+const toCents = (value: number): number => Math.round(value * 100);
+
+/**
+ * Calcula a taxa da maquininha e o valor líquido de um atendimento.
+ * A taxa é calculada em centavos e arredondada uma única vez,
+ * garantindo que gross = fee + net sempre feche no centavo.
+ */
+export function calculateCardFee(amount: number, method: CardPaymentMethod): CardFeeBreakdown {
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new RangeError("Valor do atendimento inválido");
+  }
+  // Arredondar em centavos: Math.round sobre reais cobraria R$ 1,00 em vez de R$ 1,19.
+  const grossCents = toCents(amount);
+  const feeCents = Math.round(grossCents * CARD_FEE_RATES[method]);
+  return {
+    gross: grossCents / 100,
+    fee: feeCents / 100,
+    net: (grossCents - feeCents) / 100,
+  };
+}
+
