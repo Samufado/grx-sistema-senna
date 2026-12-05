@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateCardFee,
   computeBarberMonthlyFinance,
   computeMonthlyFinance,
   computeRevenueSummary,
@@ -337,5 +338,34 @@ describe("Finance Logic - Multi-Barber Scoping", () => {
     // Semanal deve incluir apenas apptMonday (60) e apptSunday (70) = 130
     // e ignorar domingo anterior (01/11) e próxima segunda (09/11)
     expect(summary.weekly).toBe(130);
+  });
+});
+
+describe("Finance Logic - Taxa da maquininha (calculateCardFee)", () => {
+  it("não cobra taxa em Pix nem em dinheiro", () => {
+    expect(calculateCardFee(60, "pix")).toEqual({ gross: 60, fee: 0, net: 60 });
+    expect(calculateCardFee(60, "dinheiro")).toEqual({ gross: 60, fee: 0, net: 60 });
+  });
+
+  it("aplica 1,99% no débito arredondando para centavos", () => {
+    // 60 * 0,0199 = 1,194 -> R$ 1,19
+    expect(calculateCardFee(60, "debito")).toEqual({ gross: 60, fee: 1.19, net: 58.81 });
+  });
+
+  it("aplica 4,98% no crédito arredondando para centavos", () => {
+    // 85 * 0,0498 = 4,233 -> R$ 4,23
+    expect(calculateCardFee(85, "credito")).toEqual({ gross: 85, fee: 4.23, net: 80.77 });
+  });
+
+  it("fecha no centavo: taxa + líquido = valor bruto", () => {
+    for (const amount of [19.9, 33.33, 47.5, 120, 249.99]) {
+      const { gross, fee, net } = calculateCardFee(amount, "credito");
+      expect(Math.round((fee + net) * 100)).toBe(Math.round(gross * 100));
+    }
+  });
+
+  it("rejeita valores negativos ou inválidos", () => {
+    expect(() => calculateCardFee(-1, "debito")).toThrow(RangeError);
+    expect(() => calculateCardFee(Number.NaN, "credito")).toThrow(RangeError);
   });
 });
