@@ -189,7 +189,8 @@ A correção entrou no próprio [PR #1](https://github.com/Samufado/grx-sistema-
 docker pull ghcr.io/samufado/grx-sistema-senna:v1.4.0
 ```
 
-> O repositório é privado, então o pacote também é: é preciso `docker login ghcr.io` com um token que tenha `read:packages`.
+> O pacote no GHCR é privado (a visibilidade dele é separada da do repositório): para o `docker pull` é preciso
+> `docker login ghcr.io` com um token que tenha `read:packages`.
 
 ## Estratégia de CD (deploy)
 
@@ -212,7 +213,7 @@ ficam em **Settings → Environments → staging / production**, nunca no códig
 - **Segredos:** só em GitHub Secrets/Environments e `.env.local` (ignorado pelo git). O `.env.example` documenta as chaves sem valores.
 - **Histórico limpo:** este repositório nasceu com histórico novo, sem backups com dados de clientes nem chaves que existiam no repositório de origem.
 - **npm audit:** [`security.yml`](.github/workflows/security.yml) falha se houver vulnerabilidade *high/critical* nas dependências de produção (em PRs, na `main` e toda segunda-feira).
-- **CodeQL:** análise estática de JavaScript/TypeScript (`security-extended`) no mesmo workflow. Em repositório privado sem GitHub Advanced Security o job é pulado; fica ativo automaticamente se o repositório for público.
+- **CodeQL:** análise estática de JavaScript/TypeScript (`security-extended`) no mesmo workflow. Os alertas aparecem em **Security → Code scanning**. (Enquanto o repositório era privado o job ficava pulado, porque code scanning em repositório privado exige GitHub Advanced Security.)
 - **Dependabot:** [`dependabot.yml`](.github/dependabot.yml) abre PRs semanais para npm, GitHub Actions e a imagem base do Docker.
 - **Container:** usuário não-root, imagem mínima Alpine, sem `.env` dentro da imagem (`.dockerignore`).
 - **App:** validação com Zod, rate limit nas rotas públicas, rotas de cron protegidas por `CRON_SECRET`, cookie de sessão HttpOnly assinado, cabeçalhos de segurança (HSTS, X-Frame-Options, nosniff) em `next.config.ts`.
