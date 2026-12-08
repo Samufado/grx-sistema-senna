@@ -189,8 +189,7 @@ A correção entrou no próprio [PR #1](https://github.com/Samufado/grx-sistema-
 docker pull ghcr.io/samufado/grx-sistema-senna:v1.4.0
 ```
 
-> O pacote no GHCR é privado (a visibilidade dele é separada da do repositório): para o `docker pull` é preciso
-> `docker login ghcr.io` com um token que tenha `read:packages`.
+> O pacote é público: o `docker pull` funciona sem login.
 
 ## Estratégia de CD (deploy)
 
